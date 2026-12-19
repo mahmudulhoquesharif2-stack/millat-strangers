@@ -253,12 +253,29 @@ function Chat({ room, token, online, onNew }) {
 
   return (
     <main className="chat">
-      <header className="chat-top">
-        <strong>Millat Strangers</strong>
-        <Online n={online} />
-                <button className={'next' + (sure ? ' sure' : '')} onClick={onNext}>
-          {sure ? 'Sure?' : 'Next'}
-        </button>
+           <header className="chat-top">
+        <div className="brand">
+          <img className="brand-logo" src="/logo.png" alt="" />
+          <div className="brand-text">
+            <strong>Millat Strangers</strong>
+            <Online n={online} />
+          </div>
+        </div>
+        <div className="top-actions">
+          <a
+            className="creator"
+            href="https://www.facebook.com/m.hafiz.sharif"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="About the creator"
+          >
+            <img src="/sharif.jpg" alt="" />
+            <span>About the creator</span>
+          </a>
+          <button className={'next' + (sure ? ' sure' : '')} onClick={onNext}>
+            {sure ? 'Sure?' : 'Next'}
+          </button>
+        </div>
       </header>
 
       <div className="chat-body">
