@@ -225,6 +225,9 @@ function Chat({ room, token, online, onNew, onHome }) {
   const [ready, setReady] = useState(false)
   const [typing, setTyping] = useState(false)
   const [left, setLeft] = useState(false)
+    const [reporting, setReporting] = useState(false)
+  const [reported, setReported] = useState(false)
+    const [reportMsg, setReportMsg] = useState('')
   const chRef = useRef(null)
   const endRef = useRef(null)
   const typingTimer = useRef(null)
@@ -301,6 +304,17 @@ function Chat({ room, token, online, onNew, onHome }) {
     onNew()
   }
     const home = async () => {
+          const report = async (reason) => {
+    setReportMsg('Sending report…')
+    const r = await api('report', { token, room, reason, messages: msgs.slice(-30) })
+    if (r.ok) {
+      setReportMsg('')
+      setReporting(false)
+      setReported(true)
+    } else {
+      setReportMsg('Could not send (code ' + (r.status ?? 'unknown') + '). Please try again.')
+    }
+  }
     await chRef.current?.send({ type: 'broadcast', event: 'left', payload: {} })
     await api('leave', { token })
     onHome()
@@ -340,15 +354,22 @@ function Chat({ room, token, online, onNew, onHome }) {
       </header>
 
       <div className="chat-body">
-        <p className="notice">You are now chatting with a stranger.</p>
+        <p className="notice">You are now chatting with a Millatian.</p>
         {msgs.map((m, i) => (
           <div key={i} className={'bubble ' + (m.me ? 'me' : 'them')}>{m.text}</div>
         ))}
         {typing && !left && <p className="notice">Stranger is typing…</p>}
+                {reported && <p className="notice">Report sent. Thank you.</p>}
         <div ref={endRef} />
       </div>
 
       <form className="chat-bar" onSubmit={send}>
+                <button type="button" className="flag-btn" onClick={() => setReporting(true)} aria-label="Report" title="Report">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 21V4" />
+            <path d="M5 4h11l-2 4 2 4H5" />
+          </svg>
+        </button>
         <input
           className="field"
           value={text}
@@ -366,9 +387,34 @@ function Chat({ room, token, online, onNew, onHome }) {
           <div className="popup-card">
             <p className="popup-title">Stranger left the chat.</p>
             <button className="btn primary" onClick={findNew}>Find someone new</button>
+                        <button className="link" onClick={() => setReporting(true)}>Report</button>
           </div>
         </div>
       )}
+            {reporting && (
+        <div className="popup" onClick={() => setReporting(false)}>
+          <div className="popup-card" onClick={(e) => e.stopPropagation()}>
+            <p className="popup-title">Report this stranger</p>
+            <p className="muted small">The last messages of this chat will be sent to the admin.</p>
+                        {reportMsg && <p className="error">{reportMsg}</p>}
+            {[
+              'Asking for phone number or social media',
+              'Harassment or abuse',
+              'Sexual or inappropriate content',
+              'Spam',
+              'Other',
+            ].map((r) => (
+              <button key={r} className="btn" onClick={() => report(r)}>
+                {r}
+              </button>
+            ))}
+            <button className="link" onClick={() => setReporting(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+       
     </main>
   )
 }

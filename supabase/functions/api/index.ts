@@ -21,7 +21,7 @@ async function online() {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   try {
-    const { action, student_id, token } = await req.json()
+        const { action, student_id, token, room, reason, messages } = await req.json()
 
        if (action === 'verify') {
       const id = String(student_id ?? '').trim().toUpperCase()
@@ -48,6 +48,9 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'find') {
+            const { data: ses } = await db.from('sessions').select('students(status, active)').eq('token', token).maybeSingle()
+      const stu = Array.isArray(ses?.students) ? ses?.students[0] : ses?.students
+      if (!stu || stu.status !== 'approved' || !stu.active) return json({ ok: false, reason: 'bad_token' }, 401)
       const { data, error } = await db.rpc('find_match', { p_token: token })
       if (error) return json({ ok: false, reason: 'bad_token' }, 401)
       return json({ ok: true, room: data, online: await online() })
@@ -55,6 +58,27 @@ Deno.serve(async (req) => {
 
     if (action === 'leave') {
       await db.rpc('leave_all', { p_token: token })
+      return json({ ok: true })
+    }
+        if (action === 'report') {
+      const { data: me } = await db.from('sessions').select('student_id').eq('token', token).maybeSingle()
+      if (!me) return json({ ok: false }, 401)
+      const { data: rm } = await db.from('rooms').select('a, b').eq('id', room).maybeSingle()
+      if (!rm || (rm.a !== token && rm.b !== token)) return json({ ok: false }, 400)
+      const other = rm.a === token ? rm.b : rm.a
+      const { data: ot } = await db.from('sessions').select('student_id').eq('token', other).maybeSingle()
+      const msgs = (Array.isArray(messages) ? messages : []).slice(-30).map((m) => ({
+        who: m?.me ? 'reporter' : 'reported',
+        text: String(m?.text ?? '').slice(0, 500),
+      }))
+      const { error } = await db.from('reports').insert({
+        room_id: room,
+        reporter_id: me.student_id,
+        reported_id: ot?.student_id ?? null,
+        reason: String(reason ?? '').slice(0, 100),
+        messages: msgs,
+      })
+      if (error && error.code !== '23505') return json({ ok: false }, 500)
       return json({ ok: true })
     }
 

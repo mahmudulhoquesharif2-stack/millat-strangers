@@ -195,3 +195,5 @@ h1 {
   opacity: .08;
 }
 .chat-top, .chat-body, .chat-bar { position: relative; z-index: 1; }
+.flag-btn { flex: none; width: 44px; display: grid; place-items: center; color: var(--muted); background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; transition: color .2s, border-color .2s; }
+.flag-btn:hover { color: var(--red); border-color: var(--red); }
