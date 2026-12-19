@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from './lib.js'
 
 const KEY = 'millat-strangers-token'
 
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(KEY))
+
+  const logout = () => {
+    sessionStorage.removeItem(KEY)
+    setToken(null)
+  }
 
   if (!token)
     return (
@@ -16,21 +21,7 @@ export default function App() {
       />
     )
 
-  return (
-    <Shell>
-      <h1>Millat Strangers</h1>
-      <p className="lead">ID verified. Chat coming next.</p>
-      <button
-        className="link"
-        onClick={() => {
-          sessionStorage.removeItem(KEY)
-          setToken(null)
-        }}
-      >
-        Use a different ID
-      </button>
-    </Shell>
-  )
+  return <Finder token={token} onLogout={logout} />
 }
 
 function Shell({ children }) {
@@ -75,6 +66,62 @@ function Gate({ onOk }) {
           {busy ? 'Checking…' : 'Continue'}
         </button>
       </form>
+    </Shell>
+  )
+}
+
+function Finder({ token, onLogout }) {
+  const [room, setRoom] = useState(null)
+  const [online, setOnline] = useState(0)
+
+  useEffect(() => {
+    if (room) return
+    let stop = false
+
+    const tick = async () => {
+      const r = await api('find', { token })
+      if (stop) return
+      if (!r.ok) {
+        if (r.status === 401) onLogout()
+        return
+      }
+      setOnline(r.online)
+      if (r.room) setRoom(r.room)
+    }
+
+    tick()
+    const timer = setInterval(tick, 2000)
+    return () => {
+      stop = true
+      clearInterval(timer)
+    }
+  }, [room, token])
+
+  const cancel = async () => {
+    await api('leave', { token })
+    onLogout()
+  }
+
+  if (room)
+    return (
+      <Shell>
+        <h1>Matched!</h1>
+        <p className="lead">You are now connected with a stranger.</p>
+        <p className="muted">Room: {room.slice(0, 8)}</p>
+        <p className="muted">Chat comes in the next step.</p>
+      </Shell>
+    )
+
+  return (
+    <Shell>
+      <h1>Looking for someone…</h1>
+      <p className="lead">
+        <span className="pulse" /> Waiting for another student
+      </p>
+      <p className="muted">{online} online</p>
+      <button className="link" onClick={cancel}>
+        Cancel
+      </button>
     </Shell>
   )
 }

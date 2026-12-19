@@ -18,3 +18,5 @@ h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -0.01em; }
 .btn.primary { background: var(--mint); color: var(--mint-ink); border-color: var(--mint); width: 100%; margin-top: 4px; }
 .btn:disabled { opacity: .5; cursor: default; }
 .link { background: none; border: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; padding: 6px; } 
+.pulse { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--mint); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: .3; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
