@@ -1,10 +1,38 @@
-import { useEffect, useState } from 'react'
-import { api } from './lib.js'
+import { useEffect, useRef, useState } from 'react'
+import { api, supabase, maskContacts } from './lib.js'
 
 const KEY = 'millat-strangers-token'
 
+// কতজন অনলাইন: Supabase Presence দিয়ে গোনা হয়
+function useOnline(token) {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const key = token || 'v-' + Math.random().toString(36).slice(2)
+    const ch = supabase.channel('lobby', { config: { presence: { key } } })
+    ch.on('presence', { event: 'sync' }, () => {
+      setN(Object.keys(ch.presenceState()).length)
+    })
+    ch.subscribe((status) => {
+      if (status === 'SUBSCRIBED' && token) ch.track({ t: Date.now() })
+    })
+    return () => {
+      supabase.removeChannel(ch)
+    }
+  }, [token])
+  return n
+}
+
+function Online({ n }) {
+  return (
+    <p className="online">
+      <span className="dot" /> {n} online
+    </p>
+  )
+}
+
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(KEY))
+  const online = useOnline(token)
 
   const logout = () => {
     sessionStorage.removeItem(KEY)
@@ -14,6 +42,7 @@ export default function App() {
   if (!token)
     return (
       <Gate
+        online={online}
         onOk={(t) => {
           sessionStorage.setItem(KEY, t)
           setToken(t)
@@ -21,7 +50,7 @@ export default function App() {
       />
     )
 
-  return <Finder token={token} onLogout={logout} />
+  return <Finder token={token} online={online} onLogout={logout} />
 }
 
 function Shell({ children }) {
@@ -32,7 +61,7 @@ function Shell({ children }) {
   )
 }
 
-function Gate({ onOk }) {
+function Gate({ onOk, online }) {
   const [id, setId] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,6 +80,7 @@ function Gate({ onOk }) {
   return (
     <Shell>
       <h1>Millat Strangers</h1>
+      <Online n={online} />
       <p className="lead">Enter your student ID to continue.</p>
       <form onSubmit={submit}>
         <input
@@ -70,12 +100,12 @@ function Gate({ onOk }) {
   )
 }
 
-function Finder({ token, onLogout }) {
+function Finder({ token, online, onLogout }) {
   const [room, setRoom] = useState(null)
-  const [online, setOnline] = useState(0)
+  const [idle, setIdle] = useState(false)
 
   useEffect(() => {
-    if (room) return
+    if (room || idle) return
     let stop = false
 
     const tick = async () => {
@@ -85,7 +115,6 @@ function Finder({ token, onLogout }) {
         if (r.status === 401) onLogout()
         return
       }
-      setOnline(r.online)
       if (r.room) setRoom(r.room)
     }
 
@@ -95,33 +124,151 @@ function Finder({ token, onLogout }) {
       stop = true
       clearInterval(timer)
     }
-  }, [room, token])
+  }, [token, room, idle])
 
   const cancel = async () => {
     await api('leave', { token })
-    onLogout()
+    setIdle(true)
   }
 
-  if (room)
+  if (room) return <Chat room={room} token={token} online={online} onNew={() => setRoom(null)} />
+
+  if (idle)
     return (
       <Shell>
-        <h1>Matched!</h1>
-        <p className="lead">You are now connected with a stranger.</p>
-        <p className="muted">Room: {room.slice(0, 8)}</p>
-        <p className="muted">Chat comes in the next step.</p>
+        <h1>Millat Strangers</h1>
+        <Online n={online} />
+        <p className="lead">Ready to meet someone new?</p>
+        <button className="btn primary" onClick={() => setIdle(false)}>
+          Start chatting
+        </button>
+        <button className="link" onClick={onLogout}>
+          Use a different ID
+        </button>
       </Shell>
     )
 
   return (
     <Shell>
       <h1>Looking for someone…</h1>
+      <Online n={online} />
       <p className="lead">
         <span className="pulse" /> Waiting for another student
       </p>
-      <p className="muted">{online} online</p>
       <button className="link" onClick={cancel}>
         Cancel
       </button>
     </Shell>
+  )
+}
+
+function Chat({ room, token, online, onNew }) {
+  const [msgs, setMsgs] = useState([])
+  const [text, setText] = useState('')
+  const [ready, setReady] = useState(false)
+  const [typing, setTyping] = useState(false)
+  const [left, setLeft] = useState(false)
+  const chRef = useRef(null)
+  const endRef = useRef(null)
+  const typingTimer = useRef(null)
+  const lastTypingSent = useRef(0)
+
+  useEffect(() => {
+    const ch = supabase.channel('room:' + room, { config: { broadcast: { self: false } } })
+
+    ch.on('broadcast', { event: 'msg' }, ({ payload }) => {
+      setTyping(false)
+      setMsgs((m) => [...m, { me: false, text: maskContacts(String(payload.text ?? '')) }])
+    })
+    ch.on('broadcast', { event: 'typing' }, () => {
+      setTyping(true)
+      clearTimeout(typingTimer.current)
+      typingTimer.current = setTimeout(() => setTyping(false), 2500)
+    })
+    ch.on('broadcast', { event: 'left' }, () => setLeft(true))
+
+    ch.subscribe((status) => {
+      if (status === 'SUBSCRIBED') setReady(true)
+    })
+    chRef.current = ch
+
+    return () => {
+      clearTimeout(typingTimer.current)
+      supabase.removeChannel(ch)
+    }
+  }, [room])
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [msgs, typing])
+
+  const send = (e) => {
+    e.preventDefault()
+    const clean = maskContacts(text.trim()).slice(0, 500)
+    if (!clean || !ready || left) return
+    chRef.current.send({ type: 'broadcast', event: 'msg', payload: { text: clean } })
+    setMsgs((m) => [...m, { me: true, text: clean }])
+    setText('')
+  }
+
+  const onType = (e) => {
+    setText(e.target.value)
+    const now = Date.now()
+    if (ready && !left && now - lastTypingSent.current > 1500) {
+      lastTypingSent.current = now
+      chRef.current.send({ type: 'broadcast', event: 'typing', payload: {} })
+    }
+  }
+
+  const leave = async () => {
+    await chRef.current?.send({ type: 'broadcast', event: 'left', payload: {} })
+    await api('leave', { token })
+    onNew()
+  }
+
+  const findNew = async () => {
+    await api('leave', { token })
+    onNew()
+  }
+
+  return (
+    <main className="chat">
+      <header className="chat-top">
+        <strong>Millat Strangers</strong>
+        <Online n={online} />
+        <button className="link" onClick={leave}>Leave</button>
+      </header>
+
+      <div className="chat-body">
+        <p className="notice">You are now chatting with a stranger.</p>
+        {msgs.map((m, i) => (
+          <div key={i} className={'bubble ' + (m.me ? 'me' : 'them')}>{m.text}</div>
+        ))}
+        {typing && !left && <p className="notice">Stranger is typing…</p>}
+        <div ref={endRef} />
+      </div>
+
+      <form className="chat-bar" onSubmit={send}>
+        <input
+          className="field"
+          value={text}
+          onChange={onType}
+          placeholder={left ? 'Chat ended' : ready ? 'Type a message…' : 'Connecting…'}
+          disabled={!ready || left}
+          maxLength={500}
+          autoComplete="off"
+        />
+        <button className="btn primary send" disabled={!ready || left || !text.trim()}>Send</button>
+      </form>
+
+      {left && (
+        <div className="popup">
+          <div className="popup-card">
+            <p className="popup-title">Stranger left the chat.</p>
+            <button className="btn primary" onClick={findNew}>Find someone new</button>
+          </div>
+        </div>
+      )}
+    </main>
   )
 }
