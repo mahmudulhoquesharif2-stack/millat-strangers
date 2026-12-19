@@ -160,3 +160,21 @@ h1 {
 .creator img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); box-shadow: 0 0 12px rgba(255, 181, 71, .35); }
 .creator:hover { color: var(--gold); }
 @media (max-width: 480px) { .creator span { display: none; } }
+.home { position: relative; min-height: 100%; display: grid; place-items: center; padding: 20px; }
+.home-card {
+  width: 100%; max-width: 430px; display: grid; justify-items: center; gap: 12px; padding: 34px 26px; text-align: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 26px;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06);
+  animation: rise .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+.home-card .online { justify-content: center; }
+.home-card .btn.primary { width: 100%; max-width: 280px; }
+.home-logo { width: 96px; height: auto; filter: drop-shadow(0 0 22px rgba(255, 181, 71, .45)); animation: float 4s ease-in-out infinite; }
+.home-points { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 8px; color: var(--muted); text-align: left; font-size: 15px; }
+.home-points li::before { content: "✦"; color: var(--gold); margin-right: 8px; }
+.small { font-size: 13px; }
+.home-creator { position: absolute; top: 16px; right: 16px; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; text-decoration: none; transition: color .2s; }
+.home-creator img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); box-shadow: 0 0 12px rgba(255, 181, 71, .35); }
+.home-creator:hover { color: var(--gold); }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }

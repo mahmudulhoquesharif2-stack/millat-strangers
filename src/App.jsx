@@ -32,12 +32,15 @@ function Online({ n }) {
 
 export default function App() {
   const [token, setToken] = useState(() => sessionStorage.getItem(KEY))
+  const [view, setView] = useState('home')
   const online = useOnline(token)
 
   const logout = () => {
     sessionStorage.removeItem(KEY)
     setToken(null)
   }
+
+  if (view === 'home') return <Home online={online} onStart={() => setView('app')} />
 
   if (!token)
     return (
@@ -51,6 +54,38 @@ export default function App() {
     )
 
   return <Finder token={token} online={online} onLogout={logout} />
+}
+
+function Home({ online, onStart }) {
+  return (
+    <main className="home">
+      <a
+        className="home-creator"
+        href="https://www.facebook.com/m.hafiz.sharif"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <img src="/sharif.jpg" alt="" />
+        <span>About the creator</span>
+      </a>
+      <div className="home-card">
+        <img className="home-logo" src="/logo.png" alt="Logo" />
+        <h1>Millat Strangers</h1>
+        <Online n={online} />
+        <p className="lead">A private place to talk with a random student from our institute.</p>
+        <ul className="home-points">
+          <li>Only verified students can enter</li>
+          <li>No account or sign-up, just your student ID</li>
+          <li>Anonymous one-to-one chat</li>
+          <li>Phone numbers and links are hidden automatically</li>
+        </ul>
+        <button className="btn primary" onClick={onStart}>
+          Start chatting
+        </button>
+        <p className="muted small">Your ID is used only to verify you. Chats are not saved.</p>
+      </div>
+    </main>
+  )
 }
 
 function Shell({ children }) {
