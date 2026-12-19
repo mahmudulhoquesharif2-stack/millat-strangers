@@ -23,11 +23,24 @@ Deno.serve(async (req) => {
   try {
     const { action, student_id, token } = await req.json()
 
-    if (action === 'verify') {
-      const id = String(student_id ?? '').trim().toUpperCase().slice(0, 40)
-      if (!id) return json({ ok: false })
-      const { data: st } = await db.from('students').select('student_id').eq('student_id', id).eq('active', true).maybeSingle()
-      if (!st) return json({ ok: false })
+       if (action === 'verify') {
+      const id = String(student_id ?? '').trim().toUpperCase()
+      if (!/^[A-Z0-9\/_-]{4,20}$/.test(id)) return json({ ok: false, reason: 'invalid' })
+
+      const { data: st } = await db.from('students').select('status, active').eq('student_id', id).maybeSingle()
+
+      if (!st) {
+        await db.from('students').insert({
+          student_id: id,
+          status: 'pending',
+          requested_at: new Date().toISOString(),
+          note: 'self-requested',
+        })
+        return json({ ok: false, reason: 'pending' })
+      }
+      if (st.status === 'pending') return json({ ok: false, reason: 'pending' })
+      if (st.status === 'rejected' || !st.active) return json({ ok: false, reason: 'rejected' })
+
       await db.from('sessions').delete().eq('student_id', id)
       const { data: s, error } = await db.from('sessions').insert({ student_id: id }).select('token').single()
       if (error) return json({ ok: false }, 500)

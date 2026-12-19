@@ -65,16 +65,22 @@ function Gate({ onOk, online }) {
   const [id, setId] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+    const [info, setInfo] = useState('')
 
   const submit = async (e) => {
     e.preventDefault()
     if (!id.trim() || busy) return
     setBusy(true)
     setErr('')
+    setInfo('')
     const r = await api('verify', { student_id: id })
     setBusy(false)
     if (r.ok) onOk(r.token)
-    else setErr('This ID is not on the student list. Check the number and try again.')
+    else if (r.reason === 'pending')
+      setInfo('Your request is submitted. We verify every ID manually. Please check back later.')
+    else if (r.reason === 'rejected') setErr('This ID could not be verified.')
+    else if (r.reason === 'invalid') setErr('Please enter a valid student ID.')
+    else setErr('Something went wrong. Please try again.')
   }
 
   return (
@@ -91,6 +97,7 @@ function Gate({ onOk, online }) {
           autoFocus
           autoComplete="off"
         />
+                {info && <p className="muted">{info}</p>}
         {err && <p className="error">{err}</p>}
         <button className="btn primary" disabled={busy}>
           {busy ? 'Checking…' : 'Continue'}
@@ -172,6 +179,8 @@ function Chat({ room, token, online, onNew }) {
   const endRef = useRef(null)
   const typingTimer = useRef(null)
   const lastTypingSent = useRef(0)
+    const [sure, setSure] = useState(false)
+  const sureTimer = useRef(null)
 
   useEffect(() => {
     const ch = supabase.channel('room:' + room, { config: { broadcast: { self: false } } })
@@ -225,6 +234,17 @@ function Chat({ room, token, online, onNew }) {
     await api('leave', { token })
     onNew()
   }
+    const onNext = () => {
+    if (!sure) {
+      setSure(true)
+      clearTimeout(sureTimer.current)
+      sureTimer.current = setTimeout(() => setSure(false), 3000)
+      return
+    }
+    clearTimeout(sureTimer.current)
+    setSure(false)
+    leave()
+  }
 
   const findNew = async () => {
     await api('leave', { token })
@@ -236,7 +256,9 @@ function Chat({ room, token, online, onNew }) {
       <header className="chat-top">
         <strong>Millat Strangers</strong>
         <Online n={online} />
-        <button className="link" onClick={leave}>Leave</button>
+                <button className={'next' + (sure ? ' sure' : '')} onClick={onNext}>
+          {sure ? 'Sure?' : 'Next'}
+        </button>
       </header>
 
       <div className="chat-body">
