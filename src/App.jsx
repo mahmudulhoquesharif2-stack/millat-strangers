@@ -225,9 +225,9 @@ function Chat({ room, token, online, onNew, onHome }) {
   const [ready, setReady] = useState(false)
   const [typing, setTyping] = useState(false)
   const [left, setLeft] = useState(false)
-    const [reporting, setReporting] = useState(false)
+  const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(false)
-    const [reportMsg, setReportMsg] = useState('')
+  const [reportMsg, setReportMsg] = useState('')
   const chRef = useRef(null)
   const endRef = useRef(null)
   const typingTimer = useRef(null)
@@ -262,7 +262,7 @@ function Chat({ room, token, online, onNew, onHome }) {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [msgs, typing])
+  }, [msgs, typing, reported])
 
   const send = (e) => {
     e.preventDefault()
@@ -318,6 +318,17 @@ function Chat({ room, token, online, onNew, onHome }) {
     await chRef.current?.send({ type: 'broadcast', event: 'left', payload: {} })
     await api('leave', { token })
     onHome()
+  }
+    const report = async (reason) => {
+    setReportMsg('Sending report…')
+    const r = await api('report', { token, room, reason, messages: msgs.slice(-30) })
+    if (r.ok) {
+      setReportMsg('')
+      setReporting(false)
+      setReported(true)
+    } else {
+      setReportMsg('Could not send (code ' + (r.status ?? 'unknown') + '). Please try again.')
+    }
   }
 
   return (
