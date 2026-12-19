@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, supabase, maskContacts } from './lib.js'
 
 const KEY = 'millat-strangers-token'
+const store = import.meta.env.DEV ? sessionStorage : localStorage
 
 // কতজন অনলাইন: Supabase Presence দিয়ে গোনা হয়
 function useOnline(token) {
@@ -31,12 +32,12 @@ function Online({ n }) {
 }
 
 export default function App() {
-  const [token, setToken] = useState(() => sessionStorage.getItem(KEY))
+  const [token, setToken] = useState(() => store.getItem(KEY))
   const [view, setView] = useState('home')
   const online = useOnline(token)
 
   const logout = () => {
-    sessionStorage.removeItem(KEY)
+    store.removeItem(KEY)
     setToken(null)
   }
 
@@ -48,7 +49,7 @@ export default function App() {
         online={online}
         onHome={() => setView('home')}
         onOk={(t) => {
-          sessionStorage.setItem(KEY, t)
+          store.setItem(KEY, t)
           setToken(t)
         }}
       />
