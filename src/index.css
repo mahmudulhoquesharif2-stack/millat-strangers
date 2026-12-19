@@ -187,3 +187,11 @@ h1 {
   .brand-text strong { font-size: 14px; }
   .top-actions { gap: 8px; }
 }
+/* চ্যাটের পেছনে ঝাপসা লোগো */
+.chat { position: relative; }
+.chat::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: url("/logo.png") center / min(240px, 55%) no-repeat;
+  opacity: .08;
+}
+.chat-top, .chat-body, .chat-bar { position: relative; z-index: 1; }
