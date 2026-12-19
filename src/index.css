@@ -178,3 +178,12 @@ h1 {
 .home-creator img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); box-shadow: 0 0 12px rgba(255, 181, 71, .35); }
 .home-creator:hover { color: var(--gold); }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.home-btn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; color: var(--muted); background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; transition: color .2s, border-color .2s, transform .15s; }
+.home-btn:hover { color: var(--gold); border-color: var(--gold); transform: translateY(-1px); }
+.home-btn:active { transform: scale(.94); }
+@media (max-width: 480px) {
+  .brand { gap: 8px; }
+  .brand-logo { width: 28px; height: 32px; }
+  .brand-text strong { font-size: 14px; }
+  .top-actions { gap: 8px; }
+}

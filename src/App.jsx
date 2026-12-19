@@ -44,8 +44,9 @@ export default function App() {
 
   if (!token)
     return (
-      <Gate
+          <Gate
         online={online}
+        onHome={() => setView('home')}
         onOk={(t) => {
           sessionStorage.setItem(KEY, t)
           setToken(t)
@@ -53,7 +54,7 @@ export default function App() {
       />
     )
 
-  return <Finder token={token} online={online} onLogout={logout} />
+  return <Finder token={token} online={online} onLogout={logout} onHome={() => setView('home')} />
 }
 
 function Home({ online, onStart }) {
@@ -96,7 +97,7 @@ function Shell({ children }) {
   )
 }
 
-function Gate({ onOk, online }) {
+function Gate({ onOk, online, onHome }) {
   const [id, setId] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
@@ -137,12 +138,15 @@ function Gate({ onOk, online }) {
         <button className="btn primary" disabled={busy}>
           {busy ? 'Checking…' : 'Continue'}
         </button>
-      </form>
+            </form>
+      <button className="link" onClick={onHome}>
+        Back to home
+      </button>
     </Shell>
   )
 }
 
-function Finder({ token, online, onLogout }) {
+function Finder({ token, online, onLogout, onHome }) {
   const [room, setRoom] = useState(null)
   const [idle, setIdle] = useState(false)
 
@@ -172,8 +176,12 @@ function Finder({ token, online, onLogout }) {
     await api('leave', { token })
     setIdle(true)
   }
+    const goHome = async () => {
+    await api('leave', { token })
+    onHome()
+  }
 
-  if (room) return <Chat room={room} token={token} online={online} onNew={() => setRoom(null)} />
+   if (room) return <Chat room={room} token={token} online={online} onNew={() => setRoom(null)} onHome={onHome} />
 
   if (idle)
     return (
@@ -186,6 +194,9 @@ function Finder({ token, online, onLogout }) {
         </button>
         <button className="link" onClick={onLogout}>
           Use a different ID
+        </button>
+                <button className="link" onClick={goHome}>
+          Home
         </button>
       </Shell>
     )
@@ -200,11 +211,14 @@ function Finder({ token, online, onLogout }) {
       <button className="link" onClick={cancel}>
         Cancel
       </button>
+            <button className="link" onClick={goHome}>
+        Home
+      </button>
     </Shell>
   )
 }
 
-function Chat({ room, token, online, onNew }) {
+function Chat({ room, token, online, onNew, onHome }) {
   const [msgs, setMsgs] = useState([])
   const [text, setText] = useState('')
   const [ready, setReady] = useState(false)
@@ -285,11 +299,22 @@ function Chat({ room, token, online, onNew }) {
     await api('leave', { token })
     onNew()
   }
+    const home = async () => {
+    await chRef.current?.send({ type: 'broadcast', event: 'left', payload: {} })
+    await api('leave', { token })
+    onHome()
+  }
 
   return (
     <main className="chat">
            <header className="chat-top">
         <div className="brand">
+                    <button className="home-btn" onClick={home} aria-label="Home" title="Home">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 11.5 12 4l9 7.5" />
+              <path d="M5.5 10v9.5h13V10" />
+            </svg>
+          </button>
           <img className="brand-logo" src="/logo.png" alt="" />
           <div className="brand-text">
             <strong>Millat Strangers</strong>
