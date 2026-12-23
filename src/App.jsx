@@ -76,7 +76,7 @@ function Home({ online, onStart }) {
         <Online n={online} />
         <p className="lead">A private place to talk with a random student from our institute.</p>
         <ul className="home-points">
-          <li>Only verified students can enter</li>
+          <li>Student ID + a short Millat knowledge check</li>
           <li>No account or sign-up, just your student ID</li>
           <li>Anonymous one-to-one chat</li>
           <li>Phone numbers and links are hidden automatically</li>
@@ -84,7 +84,7 @@ function Home({ online, onStart }) {
         <button className="btn primary" onClick={onStart}>
           Start chatting
         </button>
-        <p className="muted small">Your ID is used only to verify you. Chats are not saved.</p>
+        <p className="muted small">Your ID is used to keep access fair. Chats are not saved.</p>
       </div>
     </main>
   )
@@ -100,49 +100,94 @@ function Shell({ children }) {
 
 function Gate({ onOk, online, onHome }) {
   const [id, setId] = useState('')
+  const [step, setStep] = useState('id')
+  const [challenge, setChallenge] = useState('')
+  const [q1, setQ1] = useState('')
+  const [q2, setQ2] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
-    const [info, setInfo] = useState('')
+  const [adult, setAdult] = useState(false)
+  const [terms, setTerms] = useState(false)
 
-  const submit = async (e) => {
+  const run = async (fn) => {
+    setBusy(true); setErr('')
+    try { return await fn() } finally { setBusy(false) }
+  }
+  const submitId = async (e) => {
     e.preventDefault()
     if (!id.trim() || busy) return
-    setBusy(true)
-    setErr('')
-    setInfo('')
-    const r = await api('verify', { student_id: id })
-    setBusy(false)
-    if (r.ok) onOk(r.token)
-    else if (r.reason === 'pending')
-      setInfo('Your request is submitted. We verify every ID manually. Please check back later.')
-    else if (r.reason === 'rejected') setErr('This ID could not be verified.')
-    else if (r.reason === 'invalid') setErr('Please enter a valid student ID.')
-    else setErr('Something went wrong. Please try again.')
+    const r = await run(() => api('verify', { student_id: id }))
+    if (r?.ok) setStep('terms')
+    else setErr(r?.reason === 'invalid' ? 'Please enter a valid student ID.' : 'Could not save your ID. Please try again.')
+  }
+  const accept = async () => {
+    if (!adult || !terms || busy) return
+    const r = await run(() => api('begin_gate', { student_id: id, age_confirmed: adult, terms_accepted: terms }))
+    if (r?.ok) { setChallenge(r.challenge); setStep('q1') }
+    else setErr('Could not start the check. Please try again.')
+  }
+  const answer = async (question, choice) => {
+    if (!choice || busy) return
+    const r = await run(() => api('answer', { challenge, question, answer: choice }))
+    if (!r?.ok) { setErr(r?.reason === 'incorrect' ? 'That answer is not correct. Please try again.' : 'This check expired. Please enter your ID again.'); return }
+    if (question === 'q1') { setQ1(choice); setStep('q2') }
+    else setQ2(choice)
+    if (question === 'q2') {
+      const done = await run(() => api('start', { challenge }))
+      if (done?.ok) onOk(done.token)
+      else setErr('Could not start chatting. Please try again.')
+    }
   }
 
   return (
     <Shell>
       <h1>Millat Strangers</h1>
       <Online n={online} />
-      <p className="lead">Enter your student ID to continue.</p>
-      <form onSubmit={submit}>
-        <input
-          className="field"
-          value={id}
-          onChange={(e) => setId(e.target.value)}
-          placeholder="Student ID"
-          autoFocus
-          autoComplete="off"
-        />
-                {info && <p className="muted">{info}</p>}
+      {step === 'id' && <>
+        <p className="lead">Enter your student ID to continue.</p>
+        <form onSubmit={submitId}>
+          <input className="field" value={id} onChange={(e) => setId(e.target.value)} placeholder="Student ID" autoFocus autoComplete="off" />
+          {err && <p className="error">{err}</p>}
+          <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : 'Continue'}</button>
+        </form>
+      </>}
+      {step === 'terms' && <>
+        <h2>Terms &amp; Privacy</h2>
+        <div className="policy">
+          <p><strong>Use respectfully.</strong> Millat Strangers is for respectful, consensual conversations between students. Harassment, threats, sexual misconduct, spam, impersonation, and sharing another person's private information are not allowed.</p>
+          <p><strong>Privacy.</strong> Your Student ID is stored to manage access and reports. Chat messages are exchanged live and are not stored as chat history. If you submit a report, the reason and recent messages you choose to report may be stored for moderation. Do not share sensitive personal information.</p>
+          <p><strong>Limitations.</strong> Conversations are with strangers. The service cannot guarantee another user's identity, conduct, or the confidentiality of anything you choose to share.</p>
+        </div>
+        <label className="consent"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /> I confirm that I am 18 years of age or older.</label>
+        <label className="consent"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} /> I have read and agree to the Terms &amp; Privacy notice.</label>
         {err && <p className="error">{err}</p>}
-        <button className="btn primary" disabled={busy}>
-          {busy ? 'Checking…' : 'Continue'}
-        </button>
-            </form>
-      <button className="link" onClick={onHome}>
-        Back to home
-      </button>
+        <button className="btn primary" disabled={busy || !adult || !terms} onClick={accept}>{busy ? 'Please wait…' : 'Start Chatting'}</button>
+      </>}
+      {step === 'q1' && <>
+        <p className="muted small">Question 1 of 2</p>
+        <h2>মিল্লাতের Tongi Section-এর বর্তমান Principal কে?</h2>
+        {[
+          ['fuad','Murtaza Hasan Fuad'],
+          ['hefzur','Dr. Md. Hefzur Rahman'],
+          ['moynul','Moynul Islam'],
+          ['mamun','Abdullah Al Mamun'],
+        ].map(([v,label]) => <label className={'quiz-option' + (q1 === v ? ' selected' : '')} key={v}><input type="radio" name="q1" checked={q1 === v} onChange={() => setQ1(v)} />{label}</label>)}
+        {err && <p className="error">{err}</p>}
+        <button className="btn primary" disabled={busy || !q1} onClick={() => answer('q1',q1)}>{busy ? 'Checking…' : 'Next'}</button>
+      </>}
+      {step === 'q2' && <>
+        <p className="muted small">Question 2 of 2</p>
+        <h2>মিল্লাতের বর্তমান VP কে?</h2>
+        {[
+          ['moynul','Moynul Islam'],
+          ['hefzur','Dr. Md. Hefzur Rahman'],
+          ['fuad','Murtaza Hasan Fuad'],
+          ['mamun','Abdullah Al Mamun'],
+        ].map(([v,label]) => <label className={'quiz-option' + (q2 === v ? ' selected' : '')} key={v}><input type="radio" name="q2" checked={q2 === v} onChange={() => setQ2(v)} />{label}</label>)}
+        {err && <p className="error">{err}</p>}
+        <button className="btn primary" disabled={busy || !q2} onClick={() => answer('q2',q2)}>{busy ? 'Checking…' : 'Continue'}</button>
+      </>}
+      <button className="link" onClick={onHome}>Back to home</button>
     </Shell>
   )
 }
