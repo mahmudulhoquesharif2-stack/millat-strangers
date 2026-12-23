@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
 
     if (action === 'find') {
       const { data: ses } = await db.from('sessions').select('student_id').eq('token', token).maybeSingle()
-      const { data: gate } = await db.from('entry_checks').select('challenge_id').eq('session_token', token).gt('expires_at', new Date().toISOString()).maybeSingle()
+      const { data: gate } = await db.from('entry_checks').select('challenge_id').eq('session_token', token).maybeSingle()
       if (!ses || !gate) return json({ ok: false, reason: 'bad_token' }, 401)
       const { data, error } = await db.rpc('find_match', { p_token: token })
       if (error) return json({ ok: false, reason: 'bad_token' }, 401)
