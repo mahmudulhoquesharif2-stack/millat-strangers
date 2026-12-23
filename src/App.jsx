@@ -1,3 +1,5 @@
+import TermsButton from './TermsButton.jsx'
+import './consent.css'
 import { useEffect, useRef, useState } from 'react'
 import { api, supabase, maskContacts } from './lib.js'
 
@@ -130,6 +132,7 @@ function Home({ online, onStart }) {
         <button className="btn primary" onClick={onStart}>
           Start chatting
         </button>
+<TermsButton />
         <p className="muted small">Your ID is used only to verify you. Chats are not saved.</p>
       </div>
     </main>
