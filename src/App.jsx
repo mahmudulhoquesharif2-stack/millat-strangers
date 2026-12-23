@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, supabase, maskContacts } from './lib.js'
 
 const KEY = 'millat-strangers-token'
-const store = import.meta.env.DEV ? sessionStorage : localStorage
+const store = localStorage
 
 // কতজন অনলাইন: Supabase Presence দিয়ে গোনা হয়
 function useOnline(token) {
@@ -31,21 +31,60 @@ function Online({ n }) {
   )
 }
 
-export default function App() {
+ export default function App() {
   const [token, setToken] = useState(() => store.getItem(KEY))
   const [view, setView] = useState('home')
+  const [checkingSession, setCheckingSession] = useState(true)
   const online = useOnline(token)
+
+  useEffect(() => {
+    let cancelled = false
+
+    const checkSession = async () => {
+      if (!token) {
+        setCheckingSession(false)
+        return
+      }
+
+      const r = await api('resume', { token })
+
+      if (cancelled) return
+
+      if (!r.ok) {
+        store.removeItem(KEY)
+        setToken(null)
+      }
+
+      setCheckingSession(false)
+    }
+
+    checkSession()
+
+    return () => {
+      cancelled = true
+    }
+}, [token])
 
   const logout = () => {
     store.removeItem(KEY)
     setToken(null)
   }
 
-  if (view === 'home') return <Home online={online} onStart={() => setView('app')} />
-
-  if (!token)
+  if (checkingSession) {
     return (
-          <Gate
+      <Shell>
+        <p className="lead">Checking your session...</p>
+      </Shell>
+    )
+  }
+
+  if (view === 'home') {
+    return <Home online={online} onStart={() => setView('app')} />
+  }
+
+  if (!token) {
+    return (
+      <Gate
         online={online}
         onHome={() => setView('home')}
         onOk={(t) => {
@@ -54,10 +93,17 @@ export default function App() {
         }}
       />
     )
+  }
 
-  return <Finder token={token} online={online} onLogout={logout} onHome={() => setView('home')} />
+  return (
+    <Finder
+      token={token}
+      online={online}
+      onLogout={logout}
+      onHome={() => setView('home')}
+    />
+  )
 }
-
 function Home({ online, onStart }) {
   return (
     <main className="home">
@@ -98,54 +144,207 @@ function Shell({ children }) {
   )
 }
 
+ 
 function Gate({ onOk, online, onHome }) {
   const [id, setId] = useState('')
-  const [err, setErr] = useState('')
+  const [terms, setTerms] = useState(false)
+  const [age, setAge] = useState(false)
+  
+  const [challengeId, setChallengeId] = useState('')
+  const [question, setQuestion] = useState(1)
   const [busy, setBusy] = useState(false)
-    const [info, setInfo] = useState('')
+  const [err, setErr] = useState('')
 
-  const submit = async (e) => {
+  const questions = {
+    1: {
+      title: 'Tongi Section-এর বর্তমান প্রিন্সিপালের নাম কী?',
+      options: [
+        'Dr. Md. Habibur Rahman',
+        'Dr. Md. Mizanur Rahman',
+        'Dr. Md. Hefzur Rahman',
+        'Dr. Md. Anisur Rahman',
+      ],
+    },
+    2: {
+      title: 'Tongi Section-এর বর্তমান VP কে?',
+      options: [
+        'Aminul Islam',
+        'Moynul Islam',
+        'Mofizul Islam',
+        'Nazrul Islam',
+      ],
+    },
+  }
+
+
+  const begin = async (e) => {
     e.preventDefault()
-    if (!id.trim() || busy) return
+    if (busy) return
+
+    if (!terms || !age) {
+      setErr(
+        'Please accept Terms & Privacy and confirm that you are 18 or older.',
+      )
+      return
+    }
+
     setBusy(true)
     setErr('')
-    setInfo('')
-    const r = await api('verify', { student_id: id })
-    setBusy(false)
-    if (r.ok) onOk(r.token)
-    else if (r.reason === 'pending')
-      setInfo('Your request is submitted. We verify every ID manually. Please check back later.')
-    else if (r.reason === 'rejected') setErr('This ID could not be verified.')
-    else if (r.reason === 'invalid') setErr('Please enter a valid student ID.')
-    else setErr('Something went wrong. Please try again.')
+
+    try {
+      const r = await api('begin', {
+        student_id: id,
+        terms_accepted: terms,
+        age_confirmed: age,
+      })
+
+      if (!r.ok) {
+        if (r.reason === 'invalid') {
+          setErr('Please enter a valid Student ID.')
+        } else if (r.reason === 'inactive') {
+          setErr('This Student ID is inactive.')
+        } else if (r.reason === 'confirmations_required') {
+          setErr('Please complete both confirmations.')
+        } else {
+          setErr('Could not continue. Please try again.')
+        }
+        return
+      }
+
+      if (r.bypass && r.token) {
+        onOk(r.token)
+        return
+      }
+
+      setChallengeId(r.challenge_id)
+      setQuestion(1)
+    } catch {
+      setErr('Connection error. Please try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const answer = async (selected) => {
+    if (busy) return
+
+    setBusy(true)
+    setErr('')
+
+    try {
+      const r = await api('answer', {
+        challenge_id: challengeId,
+        question,
+        answer: selected,
+      })
+
+      if (!r.ok) {
+        setErr(
+          r.reason === 'expired'
+            ? 'Your entry check expired. Please start again.'
+            : 'Could not check your answer. Please try again.',
+        )
+        return
+      }
+
+      if (!r.correct) {
+        setErr('Incorrect answer. Please try again.')
+        return
+      }
+
+      if (r.complete && r.token) {
+        onOk(r.token)
+        return
+      }
+
+      if (r.next === 2) {
+        setQuestion(2)
+      }
+    } catch {
+      setErr('Connection error. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
     <Shell>
       <h1>Millat Strangers</h1>
       <Online n={online} />
-      <p className="lead">Enter your student ID to continue.</p>
-      <form onSubmit={submit}>
+
+
+{!challengeId ? (
+  <>
+    <p className="lead">Enter your Student ID to continue.</p>
+
+    <form onSubmit={begin}>
+      <input
+        className="field"
+        value={id}
+        onChange={(e) => setId(e.target.value)}
+        placeholder="Student ID"
+        autoFocus
+        autoComplete="off"
+        maxLength={20}
+        required
+      />
+
+      <label className="entry-check">
         <input
-          className="field"
-          value={id}
-          onChange={(e) => setId(e.target.value)}
-          placeholder="Student ID"
-          autoFocus
-          autoComplete="off"
+          type="checkbox"
+          checked={terms}
+          onChange={(e) => setTerms(e.target.checked)}
         />
-                {info && <p className="muted">{info}</p>}
-        {err && <p className="error">{err}</p>}
-        <button className="btn primary" disabled={busy}>
-          {busy ? 'Checking…' : 'Continue'}
+        I agree to the Terms & Privacy Policy.
+      </label>
+
+      <label className="entry-check">
+        <input
+          type="checkbox"
+          checked={age}
+          onChange={(e) => setAge(e.target.checked)}
+        />
+        I confirm that I am 18 years old or older.
+      </label>
+
+      {err && <p className="error">{err}</p>}
+
+      <button className="btn primary" disabled={busy}>
+        {busy ? 'Please wait...' : 'Continue'}
+      </button>
+    </form>
+  </>
+) : (
+  <>
+    <p className="lead">Question {question} of 2</p>
+    <h2>{questions[question].title}</h2>
+
+    <div className="quiz-options">
+      {questions[question].options.map((option) => (
+        <button
+          key={option}
+          className="btn"
+          disabled={busy}
+          onClick={() => answer(option)}
+        >
+          {option}
         </button>
-            </form>
+      ))}
+    </div>
+
+    {busy && <p className="muted">Checking your answer...</p>}
+    {err && <p className="error">{err}</p>}
+  </>
+)}
+
+
       <button className="link" onClick={onHome}>
         Back to home
       </button>
     </Shell>
   )
 }
+
 
 function Finder({ token, online, onLogout, onHome }) {
   const [room, setRoom] = useState(null)
@@ -171,7 +370,7 @@ function Finder({ token, online, onLogout, onHome }) {
       stop = true
       clearInterval(timer)
     }
-  }, [token, room, idle])
+}, [token, room, idle, onLogout])
 
   const cancel = async () => {
     await api('leave', { token })
@@ -303,31 +502,29 @@ function Chat({ room, token, online, onNew, onHome }) {
     await api('leave', { token })
     onNew()
   }
-    const home = async () => {
-          const report = async (reason) => {
-    setReportMsg('Sending report…')
-    const r = await api('report', { token, room, reason, messages: msgs.slice(-30) })
-    if (r.ok) {
-      setReportMsg('')
-      setReporting(false)
-      setReported(true)
-    } else {
-      setReportMsg('Could not send (code ' + (r.status ?? 'unknown') + '). Please try again.')
-    }
-  }
+      const home = async () => {
     await chRef.current?.send({ type: 'broadcast', event: 'left', payload: {} })
     await api('leave', { token })
     onHome()
   }
-    const report = async (reason) => {
-    setReportMsg('Sending report…')
-    const r = await api('report', { token, room, reason, messages: msgs.slice(-30) })
+
+  const report = async (reason) => {
+    setReportMsg('Sending report...')
+    const r = await api('report', {
+      token,
+      room,
+      reason,
+      messages: msgs.slice(-30),
+    })
+
     if (r.ok) {
       setReportMsg('')
       setReporting(false)
       setReported(true)
     } else {
-      setReportMsg('Could not send (code ' + (r.status ?? 'unknown') + '). Please try again.')
+      setReportMsg(
+        'Could not send (code ' + (r.status ?? 'unknown') + '). Please try again.',
+      )
     }
   }
 
