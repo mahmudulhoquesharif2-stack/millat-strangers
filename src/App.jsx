@@ -167,7 +167,7 @@ function Gate({ onOk, online, onHome }) {
         <p className="muted small">Question 1 of 2</p>
         <h2>মিল্লাতের Tongi Section-এর বর্তমান Principal কে?</h2>
         {[
-          ['fuad','Murtaza Hasan Fuad'],
+          ['tanvir','Tanvir Hasan'],
           ['hefzur','Dr. Md. Hefzur Rahman'],
           ['moynul','Moynul Islam'],
           ['mamun','Abdullah Al Mamun'],
@@ -181,7 +181,7 @@ function Gate({ onOk, online, onHome }) {
         {[
           ['moynul','Moynul Islam'],
           ['hefzur','Dr. Md. Hefzur Rahman'],
-          ['fuad','Murtaza Hasan Fuad'],
+          ['sakib','Sakib Ahmed'],
           ['mamun','Abdullah Al Mamun'],
         ].map(([v,label]) => <label className={'quiz-option' + (q2 === v ? ' selected' : '')} key={v}><input type="radio" name="q2" checked={q2 === v} onChange={() => setQ2(v)} />{label}</label>)}
         {err && <p className="error">{err}</p>}
