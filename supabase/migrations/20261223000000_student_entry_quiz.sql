@@ -1,5 +1,16 @@
 create extension if not exists pgcrypto;
 
+create table if not exists public.students (
+  student_id text primary key,
+  note text,
+  created_at timestamptz not null default now()
+);
+
+alter table public.sessions
+  add column if not exists student_id text references public.students(student_id) on delete set null;
+
+create index if not exists sessions_student_id_idx on public.sessions(student_id);
+
 create table if not exists public.entry_checks (
   challenge_id uuid primary key default gen_random_uuid(),
   student_id text not null references public.students(student_id) on delete cascade,
