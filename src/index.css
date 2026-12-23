@@ -197,3 +197,10 @@ h1 {
 .chat-top, .chat-body, .chat-bar { position: relative; z-index: 1; }
 .flag-btn { flex: none; width: 44px; display: grid; place-items: center; color: var(--muted); background: rgba(255, 255, 255, .05); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; transition: color .2s, border-color .2s; }
 .flag-btn:hover { color: var(--red); border-color: var(--red); }
+.policy { max-height: 230px; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 13px; }
+.policy p { margin: 0 0 10px; }
+.consent { display: flex; align-items: flex-start; gap: 9px; color: var(--text); font-size: 14px; }
+.consent input, .quiz-option input { accent-color: var(--gold); margin-top: 4px; }
+.quiz-option { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.quiz-option.selected { border-color: var(--gold); background: rgba(255,181,71,.1); }
+.card h2 { margin: 0; font-size: 19px; }
