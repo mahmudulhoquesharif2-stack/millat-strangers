@@ -245,3 +245,19 @@ h2 { font-size: 19px; margin: 0; }
 .home-creator:active, .creator:active { transform: scale(.97); box-shadow: var(--in); }
 .home-creator:focus-visible, .creator:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 480px) { .creator { padding: 3px; } }
+/* Reactions and swipe to reply */
+.row { display: flex; flex-direction: column; align-items: flex-start; max-width: 80%; align-self: flex-start; gap: 4px; }
+.row.me { align-self: flex-end; align-items: flex-end; }
+.swipe { position: relative; transition: transform .15s; }
+.row .bubble { max-width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.reply-icon { position: absolute; top: 50%; translate: 0 -50%; right: calc(100% + 10px); }
+.row.me .reply-icon { right: auto; left: calc(100% + 10px); }
+.quote { margin-bottom: 6px; padding: 4px 10px; border-left: 3px solid var(--gold); border-radius: 8px; background: rgba(255,255,255,.45); font-size: 13px; max-height: 3em; overflow: hidden; }
+.react-bar { display: flex; gap: 2px; padding: 4px 8px; border-radius: 999px; background: var(--bg); box-shadow: var(--up-sm); }
+.react-bar button { border: 0; background: none; border-radius: 50%; width: 38px; height: 38px; font-size: 22px; cursor: pointer; }
+.react-bar button.on { box-shadow: var(--in); }
+.reacted { padding: 1px 8px; border-radius: 999px; background: var(--bg); box-shadow: var(--up-sm); font-size: 14px; }
+.reply-preview { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 10px; padding: 8px 14px; border-radius: 18px; box-shadow: var(--in); font-size: 13px; }
+.reply-preview div { min-width: 0; }
+.reply-preview p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reply-preview button { border: 0; background: none; cursor: pointer; font-size: 16px; color: var(--text); }

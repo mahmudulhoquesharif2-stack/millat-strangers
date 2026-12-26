@@ -1,3 +1,4 @@
+import Bubble, { REACTIONS } from './Bubble.jsx'
 import TermsButton from './TermsButton.jsx'
 import './consent.css'
 import { useEffect, useRef, useState } from 'react'
@@ -407,6 +408,9 @@ function Chat({ room, token, online, onNew, onHome }) {
   const [reporting, setReporting] = useState(false)
   const [reported, setReported] = useState(false)
   const [reportMsg, setReportMsg] = useState('')
+  const [openId, setOpenId] = useState(null)
+  const [replyTo, setReplyTo] = useState(null)
+  const inputRef = useRef(null)
   const chRef = useRef(null)
   const endRef = useRef(null)
   const typingTimer = useRef(null)
@@ -424,7 +428,15 @@ function Chat({ room, token, online, onNew, onHome }) {
 
     ch.on('broadcast', { event: 'msg' }, ({ payload }) => {
       setTyping(false)
-      setMsgs((m) => [...m, { me: false, text: maskContacts(String(payload.text ?? '')) }])
+      // "mine" is from the sender's side, so flip it here
+      const reply = payload.reply
+        ? { text: maskContacts(String(payload.reply.text ?? '')).slice(0, 100), mine: !payload.reply.mine }
+        : null
+      setMsgs((m) => [...m, { id: String(payload.id), me: false, text: maskContacts(String(payload.text ?? '')), reply }])
+    })
+    ch.on('broadcast', { event: 'react' }, ({ payload }) => {
+      const emoji = REACTIONS.includes(payload.emoji) ? payload.emoji : null
+      setMsgs((m) => m.map((x) => (x.id === payload.id ? { ...x, reactions: { ...x.reactions, them: emoji } } : x)))
     })
     ch.on('broadcast', { event: 'typing' }, () => {
       setTyping(true)
@@ -446,15 +458,34 @@ function Chat({ room, token, online, onNew, onHome }) {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [msgs, typing, reported])
+  }, [msgs.length, typing, reported])
 
   const send = (e) => {
     e.preventDefault()
     const clean = maskContacts(text.trim()).slice(0, 500)
     if (!clean || !ready || left) return
-    chRef.current.send({ type: 'broadcast', event: 'msg', payload: { text: clean } })
-    setMsgs((m) => [...m, { me: true, text: clean }])
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+    const reply = replyTo ? { text: replyTo.text.slice(0, 100), mine: replyTo.me } : null
+    chRef.current.send({ type: 'broadcast', event: 'msg', payload: { id, text: clean, reply } })
+    setMsgs((m) => [...m, { id, me: true, text: clean, reply }])
+    setReplyTo(null)
     setText('')
+  }
+
+  // tapping the same emoji again removes it
+  const react = (msg, r) => {
+    setOpenId(null)
+    if (!ready || left) return
+    const emoji = msg.reactions?.me === r ? null : r
+    chRef.current.send({ type: 'broadcast', event: 'react', payload: { id: msg.id, emoji } })
+    setMsgs((m) => m.map((x) => (x.id === msg.id ? { ...x, reactions: { ...x.reactions, me: emoji } } : x)))
+  }
+
+  const startReply = (msg) => {
+    if (left) return
+    setOpenId(null)
+    setReplyTo(msg)
+    inputRef.current?.focus()
   }
 
   const onType = (e) => {
@@ -546,15 +577,25 @@ function Chat({ room, token, online, onNew, onHome }) {
         </div>
       </header>
 
-      <div className="chat-body">
+      <div className="chat-body" onClick={() => setOpenId(null)}>
         <p className="notice">You are now chatting with a Millatian.</p>
         {msgs.map((m, i) => (
-          <div key={i} className={'bubble ' + (m.me ? 'me' : 'them')}>{m.text}</div>
+          <Bubble key={m.id ?? i} m={m} open={openId === m.id} onOpen={setOpenId} onReact={react} onReply={startReply} />
         ))}
         {typing && !left && <p className="notice">Stranger is typing…</p>}
                 {reported && <p className="notice">Report sent. Thank you.</p>}
         <div ref={endRef} />
       </div>
+
+      {replyTo && !left && (
+        <div className="reply-preview">
+          <div>
+            <strong>{replyTo.me ? 'Replying to yourself' : 'Replying to Stranger'}</strong>
+            <p>{replyTo.text}</p>
+          </div>
+          <button type="button" onClick={() => setReplyTo(null)} aria-label="Cancel reply">✕</button>
+        </div>
+      )}
 
       <form className="chat-bar" onSubmit={send}>
                 <button type="button" className="flag-btn" onClick={() => setReporting(true)} aria-label="Report" title="Report">
@@ -564,6 +605,7 @@ function Chat({ room, token, online, onNew, onHome }) {
           </svg>
         </button>
         <input
+          ref={inputRef}
           className="field"
           value={text}
           onChange={onType}
