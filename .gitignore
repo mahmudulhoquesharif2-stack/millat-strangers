@@ -24,3 +24,12 @@ dist-ssr
 *.sw?
 .env
 supabase/.temp
+node_modules/
+dist/
+.env
+.env.*
+*.backup
+supabase/.temp/
+
+Wallpaper-Engine/
+961772748_1947601449741037_6843777406699477862_n.jpg
