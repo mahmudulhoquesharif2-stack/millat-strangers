@@ -10,7 +10,7 @@ const store = localStorage
 function useOnline(token) {
   const [n, setN] = useState(0)
   useEffect(() => {
-    const key = token || 'v-' + Math.random().toString(36).slice(2)
+    const key = 'v-' + Math.random().toString(36).slice(2)
     const ch = supabase.channel('lobby', { config: { presence: { key } } })
     ch.on('presence', { event: 'sync' }, () => {
       setN(Object.keys(ch.presenceState()).length)
@@ -124,8 +124,8 @@ function Home({ online, onStart }) {
         <Online n={online} />
         <p className="lead">A private place to talk with a random student from our institute.</p>
         <ul className="home-points">
-          <li>Only verified students can enter</li>
-          <li>No account or sign-up, just your student ID</li>
+          <li>Answer two questions about our institute to enter</li>
+          <li>No account, sign-up or student ID</li>
           <li>Anonymous one-to-one chat</li>
           <li>Phone numbers and links are hidden automatically</li>
         </ul>
@@ -133,7 +133,7 @@ function Home({ online, onStart }) {
           Start chatting
         </button>
 <TermsButton />
-        <p className="muted small">Your ID is used only to verify you. Chats are not saved.</p>
+        <p className="muted small">Chats are not saved unless someone reports them.</p>
       </div>
     </main>
   )
@@ -149,7 +149,6 @@ function Shell({ children }) {
 
  
 function Gate({ onOk, online, onHome }) {
-  const [id, setId] = useState('')
   const [terms, setTerms] = useState(false)
   const [age, setAge] = useState(false)
   
@@ -196,26 +195,16 @@ function Gate({ onOk, online, onHome }) {
 
     try {
       const r = await api('begin', {
-        student_id: id,
         terms_accepted: terms,
         age_confirmed: age,
       })
 
       if (!r.ok) {
-        if (r.reason === 'invalid') {
-          setErr('Please enter a valid Student ID.')
-        } else if (r.reason === 'inactive') {
-          setErr('This Student ID is inactive.')
-        } else if (r.reason === 'confirmations_required') {
-          setErr('Please complete both confirmations.')
-        } else {
-          setErr('Could not continue. Please try again.')
-        }
-        return
-      }
-
-      if (r.bypass && r.token) {
-        onOk(r.token)
+        setErr(
+          r.reason === 'confirmations_required'
+            ? 'Please complete both confirmations.'
+            : 'Could not continue. Please try again.',
+        )
         return
       }
 
@@ -278,20 +267,9 @@ function Gate({ onOk, online, onHome }) {
 
 {!challengeId ? (
   <>
-    <p className="lead">Enter your Student ID to continue.</p>
+    <p className="lead">Confirm below to continue.</p>
 
     <form onSubmit={begin}>
-      <input
-        className="field"
-        value={id}
-        onChange={(e) => setId(e.target.value)}
-        placeholder="Student ID"
-        autoFocus
-        autoComplete="off"
-        maxLength={20}
-        required
-      />
-
       <label className="entry-check">
         <input
           type="checkbox"
@@ -396,7 +374,7 @@ function Finder({ token, online, onLogout, onHome }) {
           Start chatting
         </button>
         <button className="link" onClick={onLogout}>
-          Use a different ID
+          Exit
         </button>
                 <button className="link" onClick={goHome}>
           Home

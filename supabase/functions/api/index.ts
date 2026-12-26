@@ -17,7 +17,6 @@ const json = (body: unknown, status = 200) =>
     headers: { ...cors, 'Content-Type': 'application/json' },
   })
 
-const cleanId = (value: unknown) => String(value ?? '').trim().toUpperCase()
 const cleanAnswer = (value: unknown) =>
   String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 
@@ -54,134 +53,33 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json()
-    const { action, student_id, challenge_id, question, answer, token, room, reason, messages } = body
+    const { action, challenge_id, question, answer, token, room, reason, messages } = body
 
-        if (action === 'lookup') {
-      const id = cleanId(student_id)
-
-      if (!/^[A-Z0-9/_-]{4,20}$/.test(id)) {
-        return json({ ok: false, reason: 'invalid' })
-      }
-
-      let { data: student, error } = await db
-        .from('students')
-        .select('student_id, status, active, quiz_required')
-        .eq('student_id', id)
-        .maybeSingle()
-
-      if (error) return json({ ok: false }, 500)
-
-      if (student && !student.active) {
-        return json({ ok: false, reason: 'inactive' })
-      }
-
-      if (
-        student &&
-        student.status === 'approved' &&
-        student.quiz_required === false
-      ) {
-        const sessionToken = await createSession(id)
-        if (!sessionToken) return json({ ok: false }, 500)
-
-        return json({
-          ok: true,
-          bypass: true,
-          token: sessionToken,
-          online: await online(),
-        })
-      }
-
-      if (!student) {
-        const { data: created, error: insertError } = await db
-          .from('students')
-          .insert({ student_id: id, quiz_required: true })
-          .select('student_id, status, active, quiz_required')
-          .single()
-
-        if (insertError || !created) {
-          return json({ ok: false }, 500)
-        }
-      }
-
-      return json({ ok: true, needs_consent: true })
-    }
-    // Existing approved members bypass the new quiz.
-    // New members are saved automatically and must complete the quiz.
-     if (action === 'begin') {
-      const id = cleanId(student_id)
-
-      if (!/^[A-Z0-9/_-]{4,20}$/.test(id)) {
-        return json({ ok: false, reason: 'invalid' })
-      }
-
-      let { data: student, error: lookupError } = await db
-        .from('students')
-        .select('student_id, status, active, quiz_required')
-        .eq('student_id', id)
-        .maybeSingle()
-
-      if (lookupError) return json({ ok: false }, 500)
-
-      if (!student) {
-        const { data: created, error } = await db
-          .from('students')
-          .insert({ student_id: id, quiz_required: true })
-          .select('student_id, status, active, quiz_required')
-          .single()
-
-        if (error || !created) return json({ ok: false }, 500)
-        student = created
-      }
-
-      if (!student.active) {
-        return json({ ok: false, reason: 'inactive' })
-      }
-
-      // Existing approved members bypass confirmations and quiz.
-      if (student.status === 'approved' && student.quiz_required === false) {
-        const sessionToken = await createSession(id)
-        if (!sessionToken) return json({ ok: false }, 500)
-
-        return json({
-          ok: true,
-          bypass: true,
-          token: sessionToken,
-          online: await online(),
-        })
-      }
-
-      // New members must accept both confirmations.
+    // No Student ID: every visitor gets a random anonymous ID.
+    if (action === 'begin') {
       if (body.terms_accepted !== true || body.age_confirmed !== true) {
         return json({ ok: false, reason: 'confirmations_required' })
       }
 
-      if (student.quiz_required !== true) {
-        const { error } = await db
-          .from('students')
-          .update({ quiz_required: true })
-          .eq('student_id', id)
+      const id = 'ANON-' + crypto.randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase()
 
-        if (error) return json({ ok: false }, 500)
-      }
+      const { error: createError } = await db
+        .from('students')
+        .insert({ student_id: id, quiz_required: true })
+
+      if (createError) return json({ ok: false }, 500)
 
       const { data: challenge, error } = await db
         .from('entry_checks')
-        .insert({
-          student_id: id,
-          terms_accepted: true,
-          age_confirmed: true,
-        })
+        .insert({ student_id: id, terms_accepted: true, age_confirmed: true })
         .select('challenge_id')
         .single()
 
       if (error || !challenge) return json({ ok: false }, 500)
 
-      return json({
-        ok: true,
-        bypass: false,
-        challenge_id: challenge.challenge_id,
-      })
+      return json({ ok: true, challenge_id: challenge.challenge_id })
     }
+
     // Check one quiz answer. The correct answers are only checked on the server.
     if (action === 'answer') {
       const id = String(challenge_id ?? '')

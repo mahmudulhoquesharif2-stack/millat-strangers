@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 
 const sections = [
-  ['Who can use this', 'You must be 18 or older and use only your own Student ID.'],
+  ['Who can use this', 'You must be 18 or older.'],
   ['Rules', 'No harassment, threats, hate speech, sexual content, scams or sharing of other people\'s private information.'],
   ['Stay safe', 'You are chatting with strangers. Do not share your phone number, address, passwords or private photos.'],
-  ['What we store', 'Your Student ID, account status, consent and entry quiz records, and session activity.'],
+  ['What we store', 'A random anonymous ID, account status, consent and entry quiz records, and session activity.'],
   ['Chats and reports', 'Chats are not saved as chat history in our database. If a user reports a chat, up to the last 30 messages are saved with the report for review.'],
   ['Enforcement', 'Access may be blocked if these rules are broken.'],
   ['Contact', 'For questions or data removal requests, contact the site administrator.'],
