@@ -124,7 +124,7 @@ function Home({ online, onStart }) {
         <Online n={online} />
         <p className="lead">A private place to talk with a random student from our institute.</p>
         <ul className="home-points">
-          <li>Answer two questions about our institute to enter</li>
+          <li>Choose your section and answer to enter</li>
           <li>No account, sign-up or student ID</li>
           <li>Anonymous one-to-one chat</li>
           <li>Phone numbers and links are hidden automatically</li>
@@ -148,36 +148,23 @@ function Shell({ children }) {
 }
 
  
+const CAMPUSES = [
+  ['TB', "Tongi Boys' Campus"],
+  ['TG', "Tongi Girls' Campus"],
+  ['JB', 'Jatrabari (Mirhajirbagh) Main Campus'],
+  ['MW', "Matuail Women's Campus"],
+]
+
 function Gate({ onOk, online, onHome }) {
   const [terms, setTerms] = useState(false)
   const [age, setAge] = useState(false)
   
   const [challengeId, setChallengeId] = useState('')
+  const [section, setSection] = useState('')
+  const [questions, setQuestions] = useState([])
   const [question, setQuestion] = useState(1)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-
-  const questions = {
-    1: {
-      title: 'Tongi Section-এর বর্তমান প্রিন্সিপালের নাম কী?',
-      options: [
-        'Dr. Md. Habibur Rahman',
-        'Dr. Md. Mizanur Rahman',
-        'Dr. Md. Hefzur Rahman',
-        'Dr. Md. Anisur Rahman',
-      ],
-    },
-    2: {
-      title: 'Tongi Section-এর বর্তমান VP কে?',
-      options: [
-        'Aminul Islam',
-        'Moynul Islam',
-        'Mofizul Islam',
-        'Nazrul Islam',
-      ],
-    },
-  }
-
 
   const begin = async (e) => {
     e.preventDefault()
@@ -195,6 +182,7 @@ function Gate({ onOk, online, onHome }) {
 
     try {
       const r = await api('begin', {
+        section,
         terms_accepted: terms,
         age_confirmed: age,
       })
@@ -208,6 +196,7 @@ function Gate({ onOk, online, onHome }) {
         return
       }
 
+      setQuestions(r.questions)
       setChallengeId(r.challenge_id)
       setQuestion(1)
     } catch {
@@ -249,9 +238,7 @@ function Gate({ onOk, online, onHome }) {
         return
       }
 
-      if (r.next === 2) {
-        setQuestion(2)
-      }
+      if (r.next) setQuestion(r.next)
     } catch {
       setErr('Connection error. Please try again.')
     } finally {
@@ -265,7 +252,16 @@ function Gate({ onOk, online, onHome }) {
       <Online n={online} />
 
 
-{!challengeId ? (
+{!section ? (
+  <>
+    <p className="lead">আপনি কোন সেকশনের?</p>
+    {CAMPUSES.map(([code, name]) => (
+      <button key={code} type="button" className="btn" onClick={() => setSection(code)}>
+        {name}
+      </button>
+    ))}
+  </>
+) : !challengeId ? (
   <>
     <p className="lead">Confirm below to continue.</p>
 
@@ -294,14 +290,17 @@ function Gate({ onOk, online, onHome }) {
         {busy ? 'Please wait...' : 'Continue'}
       </button>
     </form>
+    <button type="button" className="link" onClick={() => setSection('')}>
+      Change section
+    </button>
   </>
 ) : (
   <>
-    <p className="lead">Question {question} of 2</p>
-    <h2>{questions[question].title}</h2>
+    <p className="lead">Question {question} of {questions.length}</p>
+    <h2>{questions[question - 1].title}</h2>
 
     <div className="quiz-options">
-      {questions[question].options.map((option) => (
+      {questions[question - 1].options.map((option) => (
         <button
           key={option}
           className="btn"
@@ -414,6 +413,11 @@ function Chat({ room, token, online, onNew, onHome }) {
   const lastTypingSent = useRef(0)
     const [sure, setSure] = useState(false)
   const sureTimer = useRef(null)
+
+  useEffect(() => {
+    const timer = setInterval(() => api('ping', { token }), 15000)
+    return () => clearInterval(timer)
+  }, [token])
 
   useEffect(() => {
     const ch = supabase.channel('room:' + room, { config: { broadcast: { self: false } } })
