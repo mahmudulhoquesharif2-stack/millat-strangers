@@ -261,3 +261,7 @@ h2 { font-size: 19px; margin: 0; }
 .reply-preview div { min-width: 0; }
 .reply-preview p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reply-preview button { border: 0; background: none; cursor: pointer; font-size: 16px; color: var(--text); }
+/* Developer button without photo */
+button.home-creator, button.creator { padding: 9px 16px; border: 0; font-family: inherit; cursor: pointer; }
+button.creator span { display: inline; font-size: 12px; }
+.dev-popup { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 20px; text-align: center; }

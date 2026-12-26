@@ -1,4 +1,5 @@
 import Bubble, { REACTIONS } from './Bubble.jsx'
+import DevButton from './DevButton.jsx'
 import TermsButton from './TermsButton.jsx'
 import './consent.css'
 import { useEffect, useRef, useState } from 'react'
@@ -110,15 +111,7 @@ function Online({ n }) {
 function Home({ online, onStart }) {
   return (
     <main className="home">
-      <a
-        className="home-creator"
-        href="https://www.facebook.com/m.hafiz.sharif"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <img src="/sharif.jpg" alt="" />
-        <span>About the developer</span>
-      </a>
+      <DevButton className="home-creator" />
       <div className="home-card">
         <img className="home-logo" src="/logo.png" alt="Logo" />
         <h1>Millat Strangers</h1>
@@ -561,16 +554,7 @@ function Chat({ room, token, online, onNew, onHome }) {
           </div>
         </div>
         <div className="top-actions">
-          <a
-            className="creator"
-            href="https://www.facebook.com/m.hafiz.sharif"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="About the developer"
-          >
-            <img src="/sharif.jpg" alt="" />
-            <span>About the developer</span>
-          </a>
+          <DevButton className="creator" />
           <button className={'next' + (sure ? ' sure' : '')} onClick={onNext}>
             {sure ? 'Sure?' : 'Next'}
           </button>
