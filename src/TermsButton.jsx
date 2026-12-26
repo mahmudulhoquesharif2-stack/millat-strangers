@@ -17,12 +17,12 @@ export default function TermsButton() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)}
-        style={{ display: 'block', margin: '14px auto 0', padding: '10px 18px', borderRadius: 12, border: '1px solid #4a5580', background: 'transparent', color: '#c7cdea', cursor: 'pointer' }}>
+        style={{ display: 'block', margin: '14px auto 0', padding: '10px 18px', borderRadius: 12, border: '1px solid #9ab3ab', background: 'transparent', color: '#2f5146', cursor: 'pointer' }}>
         Terms &amp; Privacy Policy
       </button>
       {open && createPortal(
-        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-          <div style={{ background: '#141a3a', color: '#e6e9f8', borderRadius: 16, padding: 24, maxWidth: 480, maxHeight: '80vh', overflowY: 'auto', textAlign: 'left', lineHeight: 1.5 }}>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(48,66,60,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div style={{ background: '#cbd8d3', color: '#0c0f0e', borderRadius: 16, padding: 24, maxWidth: 480, maxHeight: '80vh', overflowY: 'auto', textAlign: 'left', lineHeight: 1.5 }}>
             <h2>Terms &amp; Privacy Policy</h2>
             {sections.map(([title, text]) => (
               <div key={title}>
@@ -31,7 +31,7 @@ export default function TermsButton() {
               </div>
             ))}
             <button type="button" onClick={() => setOpen(false)}
-              style={{ width: '100%', padding: 12, border: 0, borderRadius: 12, background: '#ffa245', color: '#1a1020', fontWeight: 700, cursor: 'pointer' }}>
+              style={{ width: '100%', padding: 12, border: 0, borderRadius: 12, background: '#3f665a', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
               Close
             </button>
           </div>
