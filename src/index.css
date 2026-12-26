@@ -239,3 +239,9 @@ h2 { font-size: 19px; margin: 0; }
 .popup { background: rgba(48,66,60,.55); }
 .creator img, .home-creator img { border-color: var(--sage); box-shadow: var(--up-sm); }
 .brand-logo { filter: none; }
+/* About the developer button */
+.home-creator, .creator { padding: 5px 14px 5px 5px; border-radius: 999px; background: var(--bg); color: var(--text); font-weight: 700; box-shadow: var(--up-sm); transition: transform .15s, box-shadow .2s; }
+.home-creator:hover, .creator:hover { color: var(--gold); transform: translateY(-1px); }
+.home-creator:active, .creator:active { transform: scale(.97); box-shadow: var(--in); }
+.home-creator:focus-visible, .creator:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+@media (max-width: 480px) { .creator { padding: 3px; } }

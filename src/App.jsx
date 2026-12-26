@@ -116,7 +116,7 @@ function Home({ online, onStart }) {
         rel="noopener noreferrer"
       >
         <img src="/sharif.jpg" alt="" />
-        <span>About the creator</span>
+        <span>About the developer</span>
       </a>
       <div className="home-card">
         <img className="home-logo" src="/logo.png" alt="Logo" />
@@ -535,10 +535,10 @@ function Chat({ room, token, online, onNew, onHome }) {
             href="https://www.facebook.com/m.hafiz.sharif"
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="About the creator"
+            aria-label="About the developer"
           >
             <img src="/sharif.jpg" alt="" />
-            <span>About the creator</span>
+            <span>About the developer</span>
           </a>
           <button className={'next' + (sure ? ' sure' : '')} onClick={onNext}>
             {sure ? 'Sure?' : 'Next'}
